@@ -1,0 +1,13 @@
+@keyframes fall {
+  to { transform: translateY(100vh) rotate(360deg); }
+}
+
+.confetti-piece {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.arcade-flash {
+  filter: contrast(1.2) brightness(1.2);
+}

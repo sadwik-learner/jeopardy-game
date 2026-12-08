@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Double Down Jeopardy - Arcade Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Synthwave / Arcade Neon Palette */
+  --neon-blue: #00f3ff;
+  --neon-purple: #7000ff;
+  --neon-green: #39ff14;
+  --neon-pink: #ff007f;
+  --neon-gold: #ffea00;
+  --dark-bg: #090014;
+  --dark-card: #110022;
+  --dark-panel: #1a0033;
+  --glass: rgba(0, 243, 255, 0.05);
+  --glass-border: var(--neon-purple);
+  --text-primary: #e0ffff;
+  --text-secondary: #ff007f;
+  
+  --cat-space: var(--neon-blue);
+  --cat-myth: var(--neon-purple);
+  --cat-sports: var(--neon-green);
+  --cat-anime: var(--neon-pink);
+  --cat-Entertainment: var(--neon-gold);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  margin: 0;
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* Must be transparent so the fixed background layers behind it are visible */
+  background: transparent; 
+}
+
+/* ================= 3D SYNTHWAVE BACKGROUND ================= */
+.stars-bg {
+  position: fixed; inset: 0;
+  background: radial-gradient(circle at 50% 20%, #1a0033, #050010 80%), url('https://www.transparenttextures.com/patterns/stardust.png');
+  animation: stars 60s linear infinite;
+  z-index: -3;
+}
+@keyframes stars {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 0, 0 -1000px; }
+}
+
+.horizon-line {
+  position: fixed; bottom: 35%; left: 0; width: 100%; height: 3px;
+  background: var(--neon-blue);
+  box-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue), 0 0 40px var(--neon-purple);
+  z-index: -2;
+}
+
+.grid-bg {
+  position: fixed; bottom: 0; left: -50%; width: 200%; height: 35%;
+  background-image: 
+    linear-gradient(rgba(0, 243, 255, 0.6) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(0, 243, 255, 0.6) 2px, transparent 2px);
+  background-size: 50px 50px;
+  transform: perspective(400px) rotateX(75deg);
+  transform-origin: top center;
+  z-index: -2;
+  animation: gridMove 2s linear infinite;
+  /* Fades out the grid near the horizon */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 40%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 40%);
+}
+@keyframes gridMove {
+  from { background-position: 0 0; }
+  to { background-position: 0 50px; }
+}
+
+.scanlines {
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15), rgba(0,0,0,0.15) 1px, transparent 1px, transparent 2px);
+  pointer-events: none; z-index: 9999;
+}
+
+/* ================= INTRO SCREEN ================= */
+#introScreen {
+  position: fixed;
+  inset: 0;
+  /* Translucent overlay instead of solid black */
+  background: rgba(0, 0, 0, 0.7); 
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 10000;
+  cursor: pointer;
+}
+
+.intro-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(16px, 4vw, 32px);
+  color: #00f3ff;
+  text-shadow: 0 0 20px #00f3ff, 4px 4px #7000ff;
+  animation: flicker 1s infinite;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.intro-sub {
+  margin-top: 20px;
+  color: #ffea00;
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  animation: blink 1s infinite;
+}
+
+@keyframes flicker {
+  0%,100% {opacity:1}
+  50% {opacity:0.6}
+}
+@keyframes blink {
+  50% {opacity:0}
+}
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* HEADER */
+header {
+  text-align: center;
+  padding: 15px 20px 12px;
+  border-bottom: 2px solid var(--neon-blue);
+  background: rgba(9, 0, 20, 0.9);
+  position: sticky; top: 0; z-index: 50;
+  box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+}
+.logo {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(12px, 2vw, 18px);
+  line-height: 1.4;
+  color: var(--neon-blue);
+  text-shadow: 2px 2px 0px var(--neon-purple), 0 0 10px var(--neon-blue);
+  animation: pulse-logo 2s steps(2) infinite;
+}
+.logo span {
+  color: var(--neon-gold);
+  text-shadow: 2px 2px 0px #ff8c00, 0 0 10px var(--neon-gold);
+}
+@keyframes pulse-logo { 0%,100%{opacity:1} 50%{opacity:0.85} }
+
+/* MAIN LAYOUT */
+.main-layout {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  padding: 10px;
+  align-items: flex-start;
+}
+
+/* SCOREBOARD */
+.scoreboard { width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 7px; }
+.scoreboard-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 8px;
+  color: var(--neon-pink);
+  text-align: center;
+  padding-bottom: 6px;
+  border-bottom: 2px dashed var(--glass-border);
+  text-shadow: 0 0 5px var(--neon-pink);
+}
+.team-card {
+  background: var(--dark-panel);
+  border: 2px solid #333; 
+  border-radius: 0; 
+  padding: 10px 12px;
+  transition: all 0.1s steps(3);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.team-card.active { 
+  border-color: var(--team-color, var(--neon-blue)); 
+  box-shadow: inset 0 0 10px var(--team-color, var(--neon-blue));
+  background: #000;
+}
+.team-card.answering { 
+  animation: answering-flash 0.5s steps(2) infinite; 
+}
+@keyframes answering-flash {
+  0%,100% { background: #000; border-color: var(--team-color, var(--neon-blue)); }
+  50% { background: var(--team-color, var(--neon-blue)); color: #000 !important; }
+}
+.team-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.team-name { font-family: 'Press Start 2P', cursive; font-size: 8px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; line-height:1.4;}
+.team-dot { width: 8px; height: 8px; background: var(--team-color); box-shadow: 0 0 6px var(--team-color); flex-shrink: 0; border: 1px solid #fff;}
+.team-score {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: var(--team-color, var(--neon-blue));
+  text-shadow: 0 0 5px var(--team-color, var(--neon-blue));
+  margin-top: 4px;
+}
+.team-score.bump { animation: score-bump 0.3s steps(3); }
+@keyframes score-bump { 0%{transform:translateY(0)} 50%{transform:translateY(-5px)} 100%{transform:translateY(0)} }
+.team-label { font-size: 14px; color: var(--text-secondary); margin-top: 4px;}
+.turn-badge {
+  display: none;
+  font-size: 8px;
+  font-family: 'Press Start 2P', cursive;
+  padding: 4px 6px;
+  background: var(--team-color, var(--neon-blue));
+  color: #000;
+  margin-top: 6px;
+  width: fit-content;
+  border: 1px solid #fff;
+}
+.team-card.active .turn-badge { display: inline-block; }
+.manual-pts-btn {
+  background: transparent;
+  border: 2px solid var(--neon-gold);
+  border-radius: 0;
+  padding: 8px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--neon-gold);
+  font-family: 'VT323', monospace;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+.manual-pts-btn:hover { background: var(--neon-gold); color: #000; }
+
+/* BOARD */
+.board-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+}
+.cat-header {
+  padding: 8px 4px;
+  text-align: center;
+  border-radius: 0;
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(6px, 1vw, 9px); 
+  line-height: 1.5;
+  border: 2px solid;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  flex-direction: column;
+  min-height: 60px;
+  background: #000;
+}
+.cat-icon { font-size: 12px; }
+.cat-space   { color:var(--cat-space);  border-color:var(--cat-space);  box-shadow:inset 0 0 8px rgba(0,243,255,0.3); }
+.cat-myth    { color:var(--cat-myth);   border-color:var(--cat-myth);   box-shadow:inset 0 0 8px rgba(112,0,255,0.3); }
+.cat-sports  { color:var(--cat-sports); border-color:var(--cat-sports); box-shadow:inset 0 0 8px rgba(57,255,20,0.3); }
+.cat-anime   { color:var(--cat-anime);  border-color:var(--cat-anime);  box-shadow:inset 0 0 8px rgba(255,0,127,0.3); }
+.cat-Entertainment  { color:var(--cat-Entertainment); border-color:var(--cat-Entertainment); box-shadow:inset 0 0 8px rgba(255,234,0,0.3); }
+
+.tile {
+  aspect-ratio: 1 / 0.72;
+  border-radius: 0;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: var(--dark-card);
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.1s steps(2), box-shadow 0.1s, border-color 0.1s;
+}
+.tile:hover:not(.used) {
+  transform: scale(1.05);
+  box-shadow: 0 0 15px var(--tile-color), inset 0 0 10px var(--tile-color);
+  border-color: var(--tile-color);
+  background: #000;
+  z-index: 10;
+}
+.tile.used { 
+  opacity: 0.4; 
+  cursor: default; 
+  border-color: #333; 
+  background: #000;
+  box-shadow: none; 
+}
+.tile.used .tile-pts { display: none; } 
+
+.tile-pts {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(10px, 1.6vw, 14px);
+  color: var(--tile-color, var(--neon-blue));
+  text-shadow: 2px 2px 0px #000, 0 0 8px var(--tile-color);
+  display: flex; align-items: baseline; gap: 3px;
+}
+.tile-pts-unit { font-size: 0.5em; opacity: 1; }
+
+.tile.explode { animation: tile-explode 0.4s steps(4) forwards; }
+@keyframes tile-explode {
+  0%   { background: #fff; transform: scale(1); }
+  25%  { background: var(--tile-color); transform: scale(1.1); }
+  50%  { background: #fff; transform: scale(1.2); }
+  100% { background: #000; transform: scale(0.9); opacity: 0.4; }
+}
+
+/* ACTION BAR */
+.action-bar {
+  display: flex; gap: 10px; justify-content: center; margin-top: 15px; flex-wrap: wrap;
+}
+.action-bar-btn {
+  padding: 8px 16px; border-radius: 0; border: 2px solid var(--glass-border);
+  background: #000; color: var(--text-secondary);
+  font-family: 'Press Start 2P', cursive; font-size: 8px; cursor: pointer; transition: background 0.1s;
+}
+.action-bar-btn:hover { background: var(--neon-blue); color: #000; border-color: var(--neon-blue); }
+.action-bar-btn.gold { color: var(--neon-gold); border-color: var(--neon-gold); }
+.action-bar-btn.gold:hover { background: var(--neon-gold); color: #000; }
+.action-bar-btn.purple { color: var(--neon-purple); border-color: var(--neon-purple); }
+.action-bar-btn.purple:hover { background: var(--neon-purple); color: #000; }
+
+/* MODAL */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.85); 
+  z-index: 100; align-items: center; justify-content: center; padding: 12px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--dark-panel);
+  border: 4px solid var(--modal-color, var(--neon-blue));
+  border-radius: 0;
+  padding: 24px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: 0 0 20px var(--modal-color);
+  animation: modal-in 0.2s steps(4) forwards;
+}
+@keyframes modal-in { 0%{transform:scaleY(0.1);opacity:0} 50%{transform:scaleY(1.1);opacity:1} 100%{transform:scaleY(1);opacity:1} }
+
+.modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 2px dashed var(--modal-color); padding-bottom: 10px;}
+.modal-cat-badge {
+  font-family: 'Press Start 2P', cursive; font-size: 10px;
+  padding: 6px 10px; border: 2px solid var(--modal-color);
+  color: #000; background: var(--modal-color);
+}
+.modal-pts-badge {
+  font-family: 'Press Start 2P', cursive; font-size: 16px; 
+  color: var(--modal-color); text-shadow: 2px 2px 0px #000;
+}
+
+.modal-question {
+  font-size: clamp(20px, 3vw, 24px); line-height: 1.5; color: var(--text-primary);
+  background: #000;
+  border: 2px solid var(--modal-color);
+  padding: 16px; margin-bottom: 20px;
+  text-shadow: 0 0 4px var(--text-primary);
+}
+.answer-box {
+  background: #000; border: 2px solid var(--neon-green);
+  padding: 16px; margin-bottom: 20px;
+}
+.answer-label { font-size: 10px; color: #000; background: var(--neon-green); padding:4px 8px; display:inline-block; margin-bottom: 8px; font-family: 'Press Start 2P', cursive; }
+.answer-text { font-size: 22px; color: var(--neon-green); text-shadow: 0 0 5px var(--neon-green); }
+
+.modal-section-title {
+  font-size: 10px; color: var(--neon-pink);
+  font-family: 'Press Start 2P', cursive; margin-bottom: 12px;
+}
+.answering-name { font-family: 'Press Start 2P', cursive; font-size: 10px; line-height:1.4; }
+
+.result-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.result-btn {
+  padding: 12px 16px; border-radius: 0; border: 2px solid; font-family: 'Press Start 2P', cursive;
+  font-size: 10px; cursor: pointer; background: #000; transition: background 0.1s;
+}
+.btn-correct { border-color: var(--neon-green); color: var(--neon-green); }
+.btn-correct:hover, .btn-correct.selected { background: var(--neon-green); color: #000; }
+.btn-wrong { border-color: var(--neon-pink); color: var(--neon-pink); }
+.btn-wrong:hover, .btn-wrong.selected { background: var(--neon-pink); color: #000; }
+.btn-skip { border-color: #888; color: #888; }
+.btn-skip:hover { background: #888; color: #000; }
+
+.other-team-row {
+  background: #000; border: 2px solid #333;
+  padding: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+}
+.other-team-name { font-family: 'Press Start 2P', cursive; font-size: 8px; min-width: 90px; line-height: 1.4; }
+.stance-btns { display: flex; gap: 5px; }
+.stance-btn {
+  padding: 6px 10px; border: 2px solid #555;
+  font-size: 18px; font-family: 'VT323', monospace; cursor: pointer;
+  background: #000; color: #aaa; transition: all 0.1s;
+}
+.stance-btn.support.selected { border-color: var(--neon-green); color: #000; background: var(--neon-green); }
+.stance-btn.oppose.selected  { border-color: var(--neon-pink);  color: #000; background: var(--neon-pink); }
+.bid-btns { display: flex; gap: 4px; margin-left: auto; }
+.bid-btn {
+  padding: 6px 10px; border: 2px solid #555;
+  font-size: 18px; font-family: 'VT323', monospace; cursor: pointer;
+  background: #000; color: #aaa;
+}
+.bid-btn.selected { border-color: var(--neon-gold); color: #000; background: var(--neon-gold); }
+
+.modal-footer { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.reveal-btn, .close-btn, .confirm-btn {
+  padding: 12px 18px; border-radius: 0; border: 2px solid;
+  font-family: 'Press Start 2P', cursive; font-size: 8px; cursor: pointer; background: #000; transition: background 0.1s;
+}
+.reveal-btn { border-color: var(--modal-color); color: var(--modal-color); flex: 1; }
+.reveal-btn:hover { background: var(--modal-color); color: #000; }
+.confirm-btn { border-color: var(--neon-gold); color: var(--neon-gold); flex: 1; }
+.confirm-btn:hover { background: var(--neon-gold); color: #000; }
+.close-btn { border-color: #888; color: #888; }
+.close-btn:hover { background: var(--neon-pink); color: #000; border-color: var(--neon-pink); }
+
+/* SETUP */
+.setup-screen {
+  position: fixed; inset: 0; z-index: 200;
+  /* Translucent overlay instead of solid black */
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.setup-box {
+  background: var(--dark-panel); border: 4px solid var(--neon-blue);
+  border-radius: 0; padding: 32px; width: 100%; max-width: 480px;
+  box-shadow: 8px 8px 0px var(--neon-purple);
+}
+.setup-title {
+  font-family: 'Press Start 2P', cursive; font-size: 18px; line-height: 1.4;
+  text-align: center; margin-bottom: 10px; color: var(--neon-blue);
+  text-shadow: 3px 3px 0px var(--neon-purple);
+}
+.setup-sub2 { font-family: 'Press Start 2P', cursive; font-size: 14px; text-align:center; color:var(--neon-gold); margin-bottom: 20px; }
+.setup-teams { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.setup-team-row { display: flex; align-items: center; gap: 10px; }
+.setup-team-input {
+  flex: 1; background: #000; border: 2px solid #555;
+  border-radius: 0; padding: 10px; font-family: 'VT323', monospace;
+  font-size: 20px; color: var(--text-primary); outline: none;
+}
+.setup-team-input:focus { border-color: var(--neon-blue); }
+.color-dot-pick {
+  width: 24px; height: 24px; border: 2px solid #fff; cursor: pointer; flex-shrink: 0;
+}
+.remove-team-btn { background: none; border: none; color: var(--neon-pink); cursor: pointer; font-size: 24px; font-family: 'VT323'; }
+.add-team-setup-btn {
+  background: #000; border: 2px dashed #555; border-radius: 0; padding: 12px;
+  text-align: center; cursor: pointer; font-size: 20px; color: #aaa;
+  font-family: 'VT323', monospace; margin-bottom: 20px; width: 100%; text-transform: uppercase;
+}
+.add-team-setup-btn:hover { border-color: var(--neon-green); color: var(--neon-green); }
+.start-btn {
+  width: 100%; padding: 16px; border: none; border-radius: 0;
+  background: var(--neon-blue); color: #000; 
+  font-family: 'Press Start 2P', cursive; font-size: 12px; cursor: pointer;
+  box-shadow: 4px 4px 0px var(--neon-purple); transition: transform 0.1s, box-shadow 0.1s;
+}
+.start-btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0px var(--neon-purple); }
+
+/* MANUAL MODAL */
+.manual-box {
+  background: var(--dark-panel); border: 4px solid var(--neon-gold);
+  border-radius: 0; padding: 24px; width: 100%; max-width: 400px;
+  box-shadow: 8px 8px 0px rgba(255, 234, 0, 0.4);
+}
+.manual-title { font-family: 'Press Start 2P', cursive; font-size: 10px; line-height: 1.4; color: var(--neon-gold); margin-bottom: 16px; }
+.manual-team-btn {
+  padding: 10px; border: 2px solid #555; background: #000; color: var(--text-primary); 
+  font-family: 'VT323', monospace; font-size: 20px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px;
+}
+.manual-team-btn:hover { border-color: var(--neon-gold); }
+.manual-team-btn.sel { border-color: var(--neon-gold); background: var(--neon-gold); color: #000; }
+.manual-pts-input {
+  flex: 1; background: #000; border: 2px solid #555; border-radius: 0; padding: 10px; 
+  font-family: 'VT323', monospace; font-size: 20px; color: var(--text-primary); outline: none;
+}
+.manual-pts-input:focus { border-color: var(--neon-gold); }
+.sign-btn {
+  padding: 10px 16px; border: 2px solid #555; background: #000; font-size: 24px; cursor: pointer; color: #888; font-family: 'VT323', monospace;
+}
+.sign-btn.pos.sel { border-color: var(--neon-green); background: var(--neon-green); color: #000; }
+.sign-btn.neg.sel { border-color: var(--neon-pink); background: var(--neon-pink); color: #000; }
+.manual-apply-btn {
+  width: 100%; padding: 14px; border: 2px solid var(--neon-gold); border-radius: 0;
+  background: #000; color: var(--neon-gold); font-family: 'Press Start 2P', cursive; font-size: 10px; cursor: pointer;
+}
+.manual-apply-btn:hover { background: var(--neon-gold); color: #000; }
+.manual-close { float: right; background: none; border: none; color: #888; cursor: pointer; font-size: 24px; font-family: 'VT323'; }
+
+/* QUESTION EDITOR */
+.qedit-box {
+  background: var(--dark-panel); border: 4px solid var(--neon-purple); border-radius: 0; padding: 24px; 
+  width: 100%; max-width: 550px; max-height: 92vh; overflow-y: auto; box-shadow: 8px 8px 0px rgba(112, 0, 255, 0.4);
+}
+.qedit-title { font-family: 'Press Start 2P', cursive; font-size: 10px; color: var(--neon-purple); margin-bottom: 20px; }
+.qedit-cat-label { font-size: 10px; font-family: 'Press Start 2P', cursive; margin-bottom: 10px; border-bottom: 2px dashed #555; padding-bottom: 5px; }
+.qedit-item { background: #000; border: 2px solid #333; padding: 12px; margin-bottom: 10px; border-left: 6px solid; }
+.qedit-item-label { font-size: 8px; color: #aaa; margin-bottom: 8px; font-family: 'Press Start 2P', cursive; }
+.qedit-input {
+  width: 100%; background: #111; border: 2px solid #444; padding: 8px 10px; 
+  font-family: 'VT323', monospace; font-size: 18px; color: var(--text-primary); outline: none; margin-bottom: 8px;
+}
+.qedit-input:focus { border-color: var(--neon-purple); }
+.qedit-save-btn {
+  width: 100%; margin-top: 16px; padding: 14px; border: 2px solid var(--neon-purple); background: #000;
+  color: var(--neon-purple); font-family: 'Press Start 2P', cursive; font-size: 10px; cursor: pointer;
+}
+.qedit-save-btn:hover { background: var(--neon-purple); color: #000; }
+.qedit-close { float: right; background: none; border: none; color: #888; cursor: pointer; font-size: 24px; font-family: 'VT323'; }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px);
+  background: var(--neon-green); border: 2px solid #fff; color: #000;
+  padding: 12px 20px; font-family: 'Press Start 2P', cursive; font-size: 8px; line-height: 1.4;
+  z-index: 999; transition: transform 0.1s steps(2); white-space: nowrap; box-shadow: 4px 4px 0px #000;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* END GAME ENHANCED */
+.endgame-screen {
+  display: none; position: fixed; inset: 0; z-index: 300;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(5px);
+  animation: fadeIn 0.5s;
+  overflow-y: auto;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px 60px;
+}
+@keyframes fadeIn {
+  from{opacity:0}
+  to{opacity:1}
+}
+.endgame-screen.open { display: flex; }
+.endgame-inner { width: 100%; max-width: 700px; position: relative; z-index: 2; }
+
+.endgame-logo {
+  font-family: 'Press Start 2P', cursive; font-size: clamp(10px, 2vw, 16px);
+  text-align: center; margin-bottom: 10px; color: var(--neon-blue);
+  text-shadow: 2px 2px 0px var(--neon-purple);
+}
+.endgame-subtitle {
+  font-family: 'Press Start 2P', cursive; font-size: clamp(18px, 4vw, 32px);
+  text-align: center; margin-bottom: 10px; color: var(--neon-gold);
+  text-shadow: 4px 4px 0px #ff8c00;
+  animation: neonBlink 0.8s infinite;
+}
+@keyframes neonBlink {
+  0%,100%{opacity:1}
+  50%{opacity:0}
+}
+
+.endgame-winner-label {
+  text-align: center; font-size: 10px; color: var(--neon-pink);
+  font-family: 'Press Start 2P', cursive; margin-bottom: 30px;
+}
+
+.winner-card {
+  border: 4px solid var(--winner-color, var(--neon-gold));
+  background: #000; padding: 30px; margin-bottom: 30px;
+  box-shadow: 8px 8px 0px var(--winner-color);
+  text-align: center;
+}
+.winner-crown { font-size: 40px; margin-bottom: 10px; }
+.winner-name {
+  font-family: 'Press Start 2P', cursive; font-size: clamp(16px, 3vw, 24px); line-height: 1.5;
+  color: var(--winner-color); margin-bottom: 16px;
+}
+.winner-score {
+  font-family: 'Press Start 2P', cursive; font-size: clamp(24px, 5vw, 40px);
+  color: #fff; text-shadow: 4px 4px 0px var(--winner-color);
+}
+.winner-score-label { font-size: 16px; color: #aaa; margin-top: 10px; font-family: 'VT323', monospace; }
+
+.leaderboard { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; }
+.lb-row {
+  display: flex; align-items: center; gap: 14px;
+  background: #000; border: 2px solid #333; padding: 14px 18px;
+  border-left: 6px solid var(--lb-color, var(--neon-blue));
+}
+.lb-rank { font-family: 'Press Start 2P', cursive; font-size: 14px; color: #555; min-width: 40px; }
+.lb-rank.gold-rank { color: var(--neon-gold); }
+.lb-rank.silver-rank { color: #c0c0c0; }
+.lb-rank.bronze-rank { color: #cd7f32; }
+.lb-name { font-family: 'VT323', monospace; font-size: 24px; flex: 1; color: var(--text-primary); text-transform: uppercase; }
+.lb-score { font-family: 'Press Start 2P', cursive; font-size: 10px; color: var(--lb-color); min-width: 80px; text-align: right; line-height: 1.4; }
+
+.endgame-btn {
+  padding: 16px 24px; border: 2px solid; border-radius: 0;
+  font-family: 'Press Start 2P', cursive; font-size: 10px; cursor: pointer; background: #000; margin: 5px;
+}
+.endgame-btn.primary { border-color: var(--neon-gold); color: var(--neon-gold); }
+.endgame-btn.primary:hover { background: var(--neon-gold); color: #000; }
+.endgame-btn.secondary { border-color: var(--neon-blue); color: var(--neon-blue); }
+.endgame-btn.secondary:hover { background: var(--neon-blue); color: #000; }
+.endgame-btn.danger { border-color: var(--neon-pink); color: var(--neon-pink); }
+.endgame-btn.danger:hover { background: var(--neon-pink); color: #000; }
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--dark-bg); }
+::-webkit-scrollbar-thumb { background: var(--neon-purple); border: 1px solid #000; }
+</style>
+</head>
+<body>
+
+<div class="stars-bg"></div>
+<div class="horizon-line"></div>
+<div class="grid-bg"></div>
+<div class="scanlines"></div>
+
+<div id="introScreen">
+  <div class="intro-decoration" id="introDeco">
+    <div class="deco-block"></div>
+    <div class="deco-block"></div>
+    <div class="deco-block"></div>
+    <div class="deco-block"></div>
+    <div class="deco-block"></div>
+  </div>
+  <div class="intro-title" id="introTitle">
+    <span class="intro-line" id="introLine1"></span>
+  </div>
+  <div class="intro-sub" id="introSub">-- CLICK TO START --</div>
+</div>
+
+<audio id="bgMusic" loop>
+  <source src="https://ia801309.us.archive.org/28/items/RetroGameMusic/RetroGameMusic.mp3" type="audio/mpeg">
+</audio>
+
+<div class="setup-screen" id="setupScreen" style="display:none;">
+  <div class="setup-box">
+    <div class="setup-title">DOUBLE DOWN</div>
+    <div class="setup-sub2">ARCADE EDITION</div>
+    <div class="setup-teams" id="setupTeams"></div>
+    <button class="add-team-setup-btn" id="addTeamSetupBtn">+ Insert Coin (Add Team)</button>
+    <button class="start-btn" id="startBtn">PRESS START</button>
+  </div>
+</div>
+
+<div class="app" id="mainApp" style="display:none">
+  <header>
+    <div class="logo">DOUBLE <span>DOWN</span> JEOPARDY</div>
+  </header>
+  <div class="main-layout">
+    <div class="scoreboard">
+      <div class="scoreboard-title">HIGH SCORES</div>
+      <div id="teamCards"></div>
+      <button class="manual-pts-btn" onclick="openManual()">+/- POINTS</button>
+      <button class="manual-pts-btn" style="border-color:var(--neon-blue);color:var(--neon-blue)" onclick="openTeamManager()">TEAMS</button>
+    </div>
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+      <div class="action-bar">
+        <button class="action-bar-btn gold" onclick="openManual()">MOD POINTS</button>
+        <button class="action-bar-btn purple" onclick="openQEdit()">DEV MODE (Q'S)</button>
+        <button class="action-bar-btn" onclick="resetGame()">RESET</button>
+        <button class="action-bar-btn" style="border-color:var(--neon-pink);color:var(--neon-pink)" onclick="endGame()">GAME OVER</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-top">
+      <div><div class="modal-cat-badge" id="modalCatBadge">SPACE</div></div>
+      <div style="text-align:right">
+        <div class="modal-pts-badge" id="modalPts">100 PTS</div>
+        <div style="font-size:16px;color:var(--text-secondary);margin-top:5px;font-family:'VT323',monospace" id="phaseLabel">PHASE 1 OF 3</div>
+      </div>
+    </div>
+
+    <div id="phase1">
+      <div style="background:#000;border:2px solid #333;padding:16px;margin-bottom:20px;text-align:center;">
+        <div style="font-size:10px;color:#aaa;font-family:'Press Start 2P',cursive;margin-bottom:10px">CATEGORY &amp; POINTS</div>
+        <div style="font-size:14px;color:var(--modal-color);text-shadow:2px 2px 0px #000;font-family:'Press Start 2P',cursive;line-height:1.5" id="phase1Info">SPACE — 100 PTS</div>
+      </div>
+      <div class="modal-section-title">PLAYER 1</div>
+      <div style="background:#000;border:2px solid #555;padding:12px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between">
+        <div style="font-size:18px;font-family:'VT323',monospace;color:#aaa">Currently Answering</div>
+        <div class="answering-name" id="answeringTeamName">—</div>
+      </div>
+      <div class="betting-section">
+        <div class="modal-section-title">CHALLENGERS</div>
+        <div class="other-teams-grid" id="otherTeamsGrid"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="reveal-btn" onclick="showQuestion()">LOCK IN / SHOW Q</button>
+        <button class="close-btn" onclick="closeModal()">CANCEL</button>
+      </div>
+    </div>
+
+    <div id="phase2" style="display:none">
+      <div class="modal-question" id="modalQuestion"></div>
+      <div class="modal-footer">
+        <button class="reveal-btn" onclick="showAnswer()">REVEAL ANSWER</button>
+        <button class="close-btn" onclick="closeModal()">CANCEL</button>
+      </div>
+    </div>
+
+    <div id="phase3" style="display:none">
+      <div class="modal-question" id="modalQuestion3"></div>
+      <div class="answer-box">
+        <div class="answer-label">ANSWER</div>
+        <div class="answer-text" id="answerText"></div>
+      </div>
+      <div class="modal-section-title">VERIFY — <span id="answeringTeamName3"></span></div>
+      <div class="result-btns" style="margin-bottom:20px">
+        <button class="result-btn btn-correct" id="btnCorrect" onclick="markResult('correct')">CORRECT</button>
+        <button class="result-btn btn-wrong"   id="btnWrong"   onclick="markResult('wrong')">WRONG</button>
+        <button class="result-btn btn-skip"                    onclick="closeModal()">SKIP</button>
+      </div>
+      <div class="modal-footer">
+        <button class="confirm-btn" id="confirmBtn" onclick="applyBets()">APPLY SCORES</button>
+        <button class="close-btn" onclick="closeModal()">CANCEL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="manualModal">
+  <div class="manual-box">
+    <button class="manual-close" onclick="closeManual()">X</button>
+    <div class="manual-title">SYSTEM HACK: POINTS</div>
+    <div class="modal-section-title">SELECT TARGET</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px" id="manualTeamSelect"></div>
+    <button id="allTeamsBtn" onclick="toggleAllTeams()" style="width:100%;padding:10px;border:2px dashed #555;background:#000;color:#aaa;font-family:'VT323',monospace;font-size:20px;cursor:pointer;margin-bottom:16px;text-transform:uppercase;">ALL TEAMS (BROADCAST)</button>
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <input class="manual-pts-input" id="manualPtsInput" type="number" placeholder="Value" min="1" />
+      <div style="display:flex;gap:5px">
+        <button class="sign-btn pos sel" id="signPos" onclick="selectSign(1)">+</button>
+        <button class="sign-btn neg"     id="signNeg" onclick="selectSign(-1)">-</button>
+      </div>
+    </div>
+    <button class="manual-apply-btn" onclick="applyManual()">EXECUTE COMMAND</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="qeditModal">
+  <div class="qedit-box">
+    <button class="qedit-close" onclick="closeQEdit()">X</button>
+    <div class="qedit-title">DEV MODE: EDIT DATA</div>
+    <div id="qeditGrid"></div>
+    <button class="qedit-save-btn" onclick="saveQuestions()">SAVE TO MEMORY</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="teamManagerModal">
+  <div class="manual-box" style="max-width:450px;border-color:var(--neon-blue);box-shadow:8px 8px 0px rgba(0,243,255,0.3)">
+    <button class="manual-close" onclick="closeTeamManager()">X</button>
+    <div class="manual-title" style="color:var(--neon-blue)">MANAGE ROSTER</div>
+    <div class="modal-section-title">EDIT PLAYERS</div>
+    <div id="tmTeamList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px"></div>
+    <div class="modal-section-title">NEW PLAYER ENTRY</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">
+      <input id="tmNewName" class="manual-pts-input" placeholder="Name" style="flex:1" />
+      <div id="tmNewColorDot" class="color-dot-pick" style="background:#00f3ff;border-color:#fff" onclick="cycleNewTeamColor()"></div>
+    </div>
+    <button class="manual-apply-btn" style="border-color:var(--neon-blue);background:#000;color:var(--neon-blue);margin-bottom:10px" onclick="addTeamMidGame()">ADD PLAYER</button>
+    <button class="manual-apply-btn" onclick="saveTeamManager()">SAVE ROSTER</button>
+  </div>
+</div>
+
+<div class="endgame-screen" id="endgameScreen">
+  <div class="endgame-inner">
+    <div class="endgame-logo">DOUBLE DOWN JEOPARDY</div>
+    <div class="endgame-subtitle">GAME OVER</div>
+    <div class="endgame-winner-label">FINAL STANDINGS</div>
+
+    <div class="winner-card" id="winnerCard">
+      <div class="winner-crown">🏆</div>
+      <div class="winner-name" id="winnerName">—</div>
+      <div class="winner-score" id="winnerScore">0</div>
+      <div class="winner-score-label">TOTAL POINTS</div>
+    </div>
+
+    <div class="leaderboard" id="leaderboard"></div>
+
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+      <button class="endgame-btn primary" onclick="celebrateAgain()">REPLAY ANIM</button>
+      <button class="endgame-btn secondary" onclick="backToGame()">BACK TO GAME</button>
+      <button class="endgame-btn danger" onclick="playAgain()">CONTINUE? (RESET)</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= INTRO LOGIC ================= */
+const intro = document.getElementById('introScreen');
+const music = document.getElementById('bgMusic');
+const setupScreen = document.getElementById('setupScreen');
+
+// ── TYPEWRITER ENGINE ──
+function typewriter(el, text, speed, onDone) {
+  el.textContent = '';
+  el.classList.add('cursor-active');
+  let i = 0;
+  function tick() {
+    if (i < text.length) {
+      el.textContent += text[i];
+      i++;
+      // vary speed slightly for retro feel
+      const jitter = speed + Math.random() * 40 - 20;
+      setTimeout(tick, Math.max(30, jitter));
+    } else {
+      el.classList.remove('cursor-active');
+      el.classList.add('done');
+      if (onDone) onDone();
+    }
+  }
+  tick();
+}
+
+// ── SHARED AUDIO CONTEXT (created on first gesture) ──
+let _sharedCtx = null;
+function getAudioCtx() {
+  if (!_sharedCtx) {
+    _sharedCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (_sharedCtx.state === 'suspended') _sharedCtx.resume();
+  return _sharedCtx;
+}
+
+// ── PLAY KEY CLICK SOUND ──
+function playKeySound() {
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'square';
+    o.frequency.setValueAtTime(800 + Math.random() * 400, ctx.currentTime);
+    g.gain.setValueAtTime(0.04, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+    o.start(); o.stop(ctx.currentTime + 0.04);
+  } catch(e) {}
+}
+
+// ── RUN INTRO SEQUENCE ──
+let introClickable = false;
+
+function runIntroSequence() {
+  const line1 = document.getElementById('introLine1');
+  const sub   = document.getElementById('introSub');
+  const deco  = document.getElementById('introDeco');
+  const title = document.getElementById('introTitle');
+  const TEXT  = 'DOUBLE DOWN JEOPARDY';
+  const SPEED = 100; // ms per letter — medium pace
+
+  // Show pixel deco blocks first
+  setTimeout(() => deco.classList.add('visible'), 200);
+
+  // Type the full title letter by letter
+  setTimeout(() => {
+    line1.textContent = '';
+    line1.classList.add('cursor-active');
+    let i = 0;
+    function tick() {
+      if (i < TEXT.length) {
+        line1.textContent += TEXT[i];
+        playKeySound();
+        i++;
+        setTimeout(tick, SPEED);
+      } else {
+        // Done typing — flash title then show prompt
+        line1.classList.remove('cursor-active');
+        line1.classList.add('done');
+        let flashes = 0;
+        const fi = setInterval(() => {
+          title.style.opacity = title.style.opacity === '0' ? '1' : '0';
+          flashes++;
+          if (flashes >= 6) {
+            clearInterval(fi);
+            title.style.opacity = '1';
+            setTimeout(() => {
+              sub.classList.add('visible');
+              introClickable = true;
+            }, 200);
+          }
+        }, 110);
+      }
+    }
+    tick();
+  }, 500);
+}
+
+// Start typewriter on load
+window.addEventListener('load', () => {
+  runIntroSequence();
+});
+
+intro.addEventListener('click', () => {
+  // First interaction — unlock audio context
+  try { getAudioCtx(); } catch(e) {}
+  if (!introClickable) {
+    // skip animation and show immediately
+    const line1 = document.getElementById('introLine1');
+    const line2 = document.getElementById('introLine2');
+    const sub   = document.getElementById('introSub');
+    const deco  = document.getElementById('introDeco');
+    const line1s = document.getElementById('introLine1');
+    const subs   = document.getElementById('introSub');
+    const decos  = document.getElementById('introDeco');
+    line1s.textContent = 'DOUBLE DOWN JEOPARDY';
+    line1s.classList.remove('cursor-active'); line1s.classList.add('done');
+    document.getElementById('introTitle').style.opacity = '1';
+    subs.classList.add('visible');
+    decos.classList.add('visible');
+    introClickable = true;
+    playChiptune();
+    return;
+  }
+  stopChiptune();
+  intro.style.animation = 'fadeOut 0.3s ease forwards';
+  setTimeout(() => {
+    intro.style.display = 'none';
+    setupScreen.style.display = 'flex';
+  }, 300);
+  music.volume = 0.3;
+  music.play().catch(e => {
+    console.log('Audio error:', e);
+  });
+});
+
+/* ================= SCORE COUNT ANIMATION ================= */
+function animateScore(el, target) {
+  if (!target || target === 0) {
+    el.textContent = 0;
+    return;
+  }
+  let count = 0;
+  const step = Math.ceil(target / 30);
+
+  const interval = setInterval(() => {
+    count += step;
+    if (count >= target) {
+      count = target;
+      clearInterval(interval);
+    }
+    el.textContent = count;
+  }, 30);
+}
+
+const CATEGORIES = ['Space','Mythology','Sports','Anime','Entertainment'];
+const POINTS     = [100, 150, 200, 250, 300];
+const WRONG_PTS  = [10,  20,  30,  40,  50];
+const CAT_COLORS = { Space:'#00f3ff', Mythology:'#7000ff', Sports:'#39ff14', Anime:'#ff007f', Entertainment:'#ffea00' };
+const CAT_ICONS  = { Space:'★', Mythology:'⬡', Sports:'◉', Anime:'◆', Entertainment:'▶' };
+const CAT_CSS    = { Space:'cat-space', Mythology:'cat-myth', Sports:'cat-sports', Anime:'cat-anime', Entertainment:'cat-Entertainment' };
+const TEAM_COLORS = ['#00f3ff','#ff007f','#39ff14','#ffea00','#7000ff','#ff8c00'];
+
+let questions = {
+  Space: [
+    {q:"Which is the hottest planet in our solar system?",a:"Venus"},
+    {q:"While Earth is accompanied by a single moon, its neighbor Mars is orbited by a different number of natural satellites. How many moons does the Red Planet have?",a:"Two"},
+    {q:"What is the name of the only moon in the solar system known to have a fully developed, thick atmosphere",a:"Titan"},
+    {q:"Voyager 1 officially entered interstellar space when it crossed this theoretical boundary, where the Sun's solar wind is finally stopped by the cosmic medium. Name this boundary.",a:"The Heliopause"},
+    {q:"If you compress the Earth to the size of a marble, it will collapse into a black hole. What is the specific term for the radius at which an object's escape velocity equals the speed of light?",a:"Schwarzschild radius"},
+  ],
+  Mythology: [
+    {q:"In Christian tradition, who is the mother of Jesus?",a:"Mary (Virgin Mary)"},
+    {q:"In Greek mythology, who rules the Underworld and is the brother of Zeus?",a:"Hades"},
+    {q:"Pleased by Kunti's exceptional devotion and hospitality, Durvasa Maharshi granted her a powerful boon. What was this boon?",a:"A divine mantra that allowed her to invoke any god and bear a child"},
+    {q:"In Egyptian Mythology, the Sun God Ra travels through the underworld (Duat) each night in his solar barque. What is the name of the serpent he must defeat each night to ensure sunrise?",a:"Apophis (Apep)"},
+    {q:"Goddess Chinnamasta is depicted holding her own severed head while drinking her own blood. She stands atop two copulating figures. Name them.",a:"Rati and Kamadeva (the god of love and his consort, representing desire)"},
+  ],
+  Sports: [
+    {q:"In this board game, the ultimate objective is achieved when the king is trapped with no legal moves to escape an attack. What is this situation called?",a:"Checkmate"},
+    {q:"In badminton, when the score reaches 20-20, players must win by two consecutive points.What is this situation called?",a:"Deuce"},
+    {q:"In basketball, if a player finishes a game with double-digit numbers in three different categories—such as 25 points, 11 rebounds, and 10 assists—what is the specific, hyphenated term for this impressive statistical milestone?",a:"A Triple-Double"},
+    {q:"Red Bull Racing's RB19 in 2023 won 21 of 22 races. Name the one race they did NOT win, who won it?",a:"The 2023 Singapore GP — won by Carlos Sainz (Ferrari)."},
+    {q:"In a brutally one-sided 2001 World Cup qualifier, Australia defeated American Samoa 31-0. What Australian forward set an international record by scoring 13 of those goals in a single match? ",a:"Archie Thompsons"},
+  ],
+  Anime: [
+    {q:"What iconic item does Luffy always wear on his head?",a:"Straw hat"},
+    {q:"This Studio Ghibli film follows a young girl named Chihiro who becomes trapped in a mysterious spirit world and must work in a bathhouse to rescue her parents who have been turned into pigs. What is this anime?",a:"Spirited Away"},
+    {q:"In the Heavens Arena(Hunter X Hunter), Gon and Killua are physically pushed back from entering the 200th floor by Hisoka's malicious aura. Who is the messy-haired, untucked-shirt martial arts master who steps in to teach them the fundamentals of Nen so they can pass? ",a:"Wing"},
+    {q:"In the world of Dororo, Hyakkimaru's biological father gave his life away to demons, but another man spent his life giving it back. This former doctor provided Hyakkimaru with his iconic prosthetic limbs and a second chance at existence. Name this 'Father of Prosthetics'?",a:"Jukai"},
+    {q:"In Mononoke (2007, not the Ghibli film), the Medicine Seller defeats Mononoke by learning their Form, Truth, and this third element. Name it.",a:"Reason (Kotowari) — Form (Katachi), Truth (Makoto), Reason (Kotowari)"},
+  ],
+  Entertainment: [
+    {q:"Which legendary film franchise takes place at the iconic Hogwarts School of Witchcraft and Wizardry?",a:"Harry Potter"},
+    {q:"Forged from a thousand swords, the Iron Throne is the ultimate prize in what hit fantasy series?",a:"Game of Thrones"},
+    {q:"In No Country for Old Men, what method does Anton Chigurh often use to decide his victims'fate?",a:"Coin toss"},
+    {q:"Who voiced Darth Vader in the original Star Wars trilogy?",a:"James Earl Jones"},
+    {q:"Which 1958 film by Akira Kurosawa heavily influenced George Lucas while creating Star Wars, especially Which 1958 Akira Kurosawa film influenced George Lucas when he made Star Wars (notably its point-of-view and some plot elements)? in storytelling perspective and structure?",a:"The Hidden Fortress"},
+  ],
+};
+
+let teams = [];
+let usedTiles = new Set();
+let currentTile = null;
+let activeTeamIdx = 0;
+let manualSign = 1;
+let manualTeamIdx = -1;
+let bets = {};
+let answered = false;
+
+// ── SETUP ──
+const DEFAULT_NAMES = ['Player 1','Player 2','Player 3'];
+function buildSetup() {
+  const c = document.getElementById('setupTeams');
+  c.innerHTML = '';
+  DEFAULT_NAMES.forEach((n,i) => addSetupTeam(n, TEAM_COLORS[i]));
+}
+
+function addSetupTeam(name='', color=null) {
+  const c = document.getElementById('setupTeams');
+  const idx = c.children.length;
+  const col = color || TEAM_COLORS[idx % TEAM_COLORS.length];
+  const row = document.createElement('div');
+  row.className = 'setup-team-row';
+  row.innerHTML = `
+    <div class="color-dot-pick" style="background:${col}" title="Color"></div>
+    <input class="setup-team-input" placeholder="Name" value="${name}" />
+    <button class="remove-team-btn" onclick="this.parentElement.remove()">X</button>
+  `;
+  c.appendChild(row);
+}
+
+document.getElementById('addTeamSetupBtn').onclick = () => {
+  const n = document.getElementById('setupTeams').children.length;
+  if (n >= 6) { showToast('MAX 6 PLAYERS'); return; }
+  addSetupTeam('', TEAM_COLORS[n % TEAM_COLORS.length]);
+};
+
+document.getElementById('startBtn').onclick = () => {
+  const rows = document.querySelectorAll('.setup-team-row');
+  teams = [];
+  rows.forEach((row,i) => {
+    const name  = row.querySelector('input').value.trim() || `P${i+1}`;
+    const color = row.querySelector('.color-dot-pick').style.background;
+    teams.push({ name, color, score: 0 });
+  });
+  if (teams.length < 2) { showToast('INSERT 2 COINS (TEAMS)'); return; }
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  buildBoard();
+  buildTeamCards();
+  setActiveTeam(0);
+};
+
+buildSetup();
+
+// ── BOARD ──
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const h = document.createElement('div');
+    h.className = `cat-header ${CAT_CSS[cat]}`;
+    h.innerHTML = `<span class="cat-icon">${CAT_ICONS[cat]}</span><span>${cat.toUpperCase()}</span>`;
+    board.appendChild(h);
+  });
+  POINTS.forEach((pts, pi) => {
+    CATEGORIES.forEach((cat, ci) => {
+      const key = `${ci}_${pi}`;
+      const tile = document.createElement('div');
+      tile.className = 'tile' + (usedTiles.has(key) ? ' used' : '');
+      tile.dataset.key = key;
+      tile.style.setProperty('--tile-color', CAT_COLORS[cat]);
+      tile.innerHTML = `<span class="tile-pts">${pts}<span class="tile-pts-unit">PTS</span></span>`;
+      tile.onclick = () => openTile(key, cat, pi);
+      board.appendChild(tile);
+    });
+  });
+}
+
+// ── TEAMS ──
+function buildTeamCards() {
+  const c = document.getElementById('teamCards');
+  c.innerHTML = '';
+  teams.forEach((t,i) => {
+    const card = document.createElement('div');
+    card.className = 'team-card';
+    card.id = `teamCard_${i}`;
+    card.style.setProperty('--team-color', t.color);
+    card.onclick = () => setActiveTeam(i);
+    card.innerHTML = `
+      <div class="team-header">
+        <div class="team-name" style="color:${t.color}">${t.name}</div>
+        <div class="team-dot" style="background:${t.color}"></div>
+      </div>
+      <div class="team-score" id="score_${i}" style="color:${t.color}">${t.score}</div>
+      <div class="team-label">PTS</div>
+      <div class="turn-badge" style="background:${t.color}">TURN</div>
+    `;
+    c.appendChild(card);
+  });
+}
+
+function setActiveTeam(idx) {
+  activeTeamIdx = idx;
+  document.querySelectorAll('.team-card').forEach((c,i) => c.classList.toggle('active', i===idx));
+}
+
+function setAnsweringTeam(idx) {
+  document.querySelectorAll('.team-card').forEach(c => c.classList.remove('answering'));
+  const card = document.getElementById(`teamCard_${idx}`);
+  if (card) card.classList.add('answering');
+}
+
+function updateScore(idx, delta) {
+  teams[idx].score += delta;
+  const el = document.getElementById(`score_${idx}`);
+  if (el) {
+    el.textContent = `${teams[idx].score}`;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+}
+
+// ── OPEN TILE ──
+function openTile(key, cat, pi) {
+  if (usedTiles.has(key)) return;
+  currentTile = { key, cat, pi };
+  answered = false;
+  bets = {};
+
+  const color = CAT_COLORS[cat];
+  document.getElementById('modal').style.setProperty('--modal-color', color);
+  document.getElementById('modalCatBadge').textContent = cat.toUpperCase();
+  document.getElementById('modalPts').textContent = `${POINTS[pi]} PTS`;
+  document.getElementById('phase1Info').textContent = `${cat.toUpperCase()} — ${POINTS[pi]} PTS`;
+  document.getElementById('modalQuestion').textContent = questions[cat][pi].q;
+  document.getElementById('modalQuestion3').textContent = questions[cat][pi].q;
+  document.getElementById('answerText').textContent = questions[cat][pi].a;
+  document.getElementById('btnCorrect').classList.remove('selected');
+  document.getElementById('btnWrong').classList.remove('selected');
+
+  const tName = teams[activeTeamIdx].name;
+  const tColor = teams[activeTeamIdx].color;
+  document.getElementById('answeringTeamName').textContent = tName;
+  document.getElementById('answeringTeamName').style.color = tColor;
+  document.getElementById('answeringTeamName3').textContent = tName;
+  document.getElementById('answeringTeamName3').style.color = tColor;
+  setAnsweringTeam(activeTeamIdx);
+
+  const grid = document.getElementById('otherTeamsGrid');
+  grid.innerHTML = '';
+  teams.forEach((t,i) => {
+    if (i === activeTeamIdx) return;
+    bets[i] = { stance: null, bid: null };
+    const row = document.createElement('div');
+    row.className = 'other-team-row';
+    row.innerHTML = `
+      <div class="other-team-name" style="color:${t.color}">${t.name}</div>
+      <div class="stance-btns">
+        <button class="stance-btn support" onclick="selectStance(${i},'support',this)">SUP</button>
+        <button class="stance-btn oppose"  onclick="selectStance(${i},'oppose',this)">OPP</button>
+      </div>
+      <div class="bid-btns">
+        ${[20,30,40,50].map(b=>`<button class="bid-btn" onclick="selectBid(${i},${b},this)">${b}</button>`).join('')}
+      </div>
+    `;
+    grid.appendChild(row);
+  });
+
+  document.getElementById('phase1').style.display = 'block';
+  document.getElementById('phase2').style.display = 'none';
+  document.getElementById('phase3').style.display = 'none';
+  document.getElementById('phaseLabel').textContent = 'PHASE 1 - BETS';
+
+  const tile = document.querySelector(`[data-key="${key}"]`);
+  if (tile) { tile.classList.add('explode'); setTimeout(()=>tile.classList.remove('explode'),400); }
+
+  document.getElementById('modalOverlay').classList.add('open');
+  playSound('click');
+}
+
+function showQuestion() {
+  document.getElementById('phase1').style.display = 'none';
+  document.getElementById('phase2').style.display = 'block';
+  document.getElementById('phaseLabel').textContent = 'PHASE 2 - READ';
+}
+
+function showAnswer() {
+  document.getElementById('phase2').style.display = 'none';
+  document.getElementById('phase3').style.display = 'block';
+  document.getElementById('phaseLabel').textContent = 'PHASE 3 - RESULT';
+}
+
+function selectStance(idx, stance, btn) {
+  bets[idx].stance = stance;
+  btn.closest('.other-team-row').querySelectorAll('.stance-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function selectBid(idx, bid, btn) {
+  bets[idx].bid = bid;
+  btn.closest('.other-team-row').querySelectorAll('.bid-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function markResult(result) {
+  if (answered) return;
+  answered = true;
+  const pts = POINTS[currentTile.pi];
+  const penalty = WRONG_PTS[currentTile.pi];
+  if (result === 'correct') {
+    updateScore(activeTeamIdx, pts);
+    playSound('correct');
+    launchConfetti();
+    showToast(`SUCCESS! ${teams[activeTeamIdx].name} +${pts}`);
+    document.getElementById('btnCorrect').classList.add('selected');
+  } else {
+    updateScore(activeTeamIdx, -penalty);
+    playSound('wrong');
+    showToast(`FAIL! ${teams[activeTeamIdx].name} -${penalty}`);
+    document.getElementById('btnWrong').classList.add('selected');
+  }
+}
+
+function applyBets() {
+  if (!answered) { showToast('MARK RESULT FIRST'); return; }
+  const isCorrect = document.getElementById('btnCorrect').classList.contains('selected');
+  const toasts = [];
+
+  Object.entries(bets).forEach(([i, b]) => {
+    i = parseInt(i);
+    if (!b.stance || !b.bid) return;
+    const bid = b.bid;
+
+    if (isCorrect) {
+      if (b.stance === 'support') {
+        updateScore(i, bid);
+        toasts.push(teams[i].name + ' (SUP) +' + bid);
+      } else {
+        updateScore(i, -bid);
+        updateScore(activeTeamIdx, bid);
+        toasts.push(teams[i].name + ' (OPP) -' + bid);
+      }
+    } else {
+      if (b.stance === 'support') {
+        updateScore(i, -bid);
+        toasts.push(teams[i].name + ' (SUP) -' + bid);
+      } else {
+        updateScore(i, bid);
+        toasts.push(teams[i].name + ' (OPP) +' + bid);
+      }
+    }
+  });
+
+  if (toasts.length) {
+    let delay = 0;
+    toasts.forEach(function(msg) {
+      setTimeout(function() { showToast(msg); }, delay);
+      delay += 800;
+    });
+  }
+
+  const waitTime = toasts.length ? toasts.length * 800 + 400 : 600;
+  setTimeout(function() {
+    const next = (activeTeamIdx + 1) % teams.length;
+    closeModal();
+    setActiveTeam(next);
+  }, waitTime);
+}
+
+function closeModal() {
+  if (currentTile) {
+    usedTiles.add(currentTile.key);
+    const tile = document.querySelector(`[data-key="${currentTile.key}"]`);
+    if (tile) tile.classList.add('used');
+  }
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.querySelectorAll('.team-card').forEach(c=>c.classList.remove('answering'));
+  currentTile = null;
+}
+
+// ── MANUAL ──
+let allTeamsMode = false;
+
+function openManual() {
+  manualTeamIdx = -1;
+  allTeamsMode = false;
+  manualSign = 1;
+  document.getElementById('manualPtsInput').value = '';
+  document.getElementById('signPos').classList.add('sel');
+  document.getElementById('signNeg').classList.remove('sel');
+  const allBtn = document.getElementById('allTeamsBtn');
+  allBtn.style.borderColor = '#555';
+  allBtn.style.color = '#aaa';
+  allBtn.style.background = '#000';
+  const sel = document.getElementById('manualTeamSelect');
+  sel.innerHTML = '';
+  teams.forEach((t,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'manual-team-btn';
+    btn.id = `mteam_${i}`;
+    btn.innerHTML = `<span style="width:12px;height:12px;background:${t.color};display:inline-block;flex-shrink:0"></span>${t.name}<span style="margin-left:auto;font-family:'Press Start 2P',cursive;font-size:8px;color:${t.color}">${t.score}</span>`;
+    btn.onclick = () => {
+      if (allTeamsMode) { toggleAllTeams(); }
+      manualTeamIdx = i;
+      sel.querySelectorAll('.manual-team-btn').forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel');
+    };
+    sel.appendChild(btn);
+  });
+  document.getElementById('manualModal').classList.add('open');
+}
+
+function toggleAllTeams() {
+  allTeamsMode = !allTeamsMode;
+  const allBtn = document.getElementById('allTeamsBtn');
+  const sel = document.getElementById('manualTeamSelect');
+  if (allTeamsMode) {
+    manualTeamIdx = -1;
+    sel.querySelectorAll('.manual-team-btn').forEach(b=>b.classList.remove('sel'));
+    allBtn.style.borderColor = 'var(--neon-gold)';
+    allBtn.style.color = '#000';
+    allBtn.style.background = 'var(--neon-gold)';
+    allBtn.textContent = 'ALL TEAMS SELECTED';
+  } else {
+    allBtn.style.borderColor = '#555';
+    allBtn.style.color = '#aaa';
+    allBtn.style.background = '#000';
+    allBtn.textContent = 'ALL TEAMS (BROADCAST)';
+  }
+}
+
+function closeManual() { document.getElementById('manualModal').classList.remove('open'); }
+function selectSign(s) {
+  manualSign = s;
+  document.getElementById('signPos').classList.toggle('sel', s===1);
+  document.getElementById('signNeg').classList.toggle('sel', s===-1);
+}
+function applyManual() {
+  const val = parseInt(document.getElementById('manualPtsInput').value);
+  if (isNaN(val)||val<=0) { showToast('INVALID INPUT'); return; }
+  const delta = manualSign * val;
+  if (allTeamsMode) {
+    teams.forEach((_,i) => updateScore(i, delta));
+    showToast(`BROADCAST: ${delta>0?'+':''}${delta} PTS`);
+    closeManual();
+  } else {
+    if (manualTeamIdx < 0) { showToast('SELECT TARGET'); return; }
+    updateScore(manualTeamIdx, delta);
+    showToast(`${teams[manualTeamIdx].name} MODIFIED`);
+    closeManual();
+  }
+}
+
+// ── QUESTION EDITOR ──
+function openQEdit() {
+  const grid = document.getElementById('qeditGrid');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const sec = document.createElement('div');
+    sec.innerHTML = `<div class="qedit-cat-label" style="color:${CAT_COLORS[cat]}">${CAT_ICONS[cat]} ${cat.toUpperCase()}</div>`;
+    questions[cat].forEach((q,pi) => {
+      const item = document.createElement('div');
+      item.className = 'qedit-item';
+      item.style.borderLeftColor = CAT_COLORS[cat];
+      item.innerHTML = `
+        <div class="qedit-item-label">${POINTS[pi]} PTS</div>
+        <input class="qedit-input" data-cat="${cat}" data-pi="${pi}" data-field="q" placeholder="Q" value="${q.q.replace(/"/g,'&quot;')}" />
+        <input class="qedit-input" data-cat="${cat}" data-pi="${pi}" data-field="a" placeholder="A"   value="${q.a.replace(/"/g,'&quot;')}" />
+      `;
+      sec.appendChild(item);
+    });
+    grid.appendChild(sec);
+  });
+  document.getElementById('qeditModal').classList.add('open');
+}
+
+function closeQEdit() { document.getElementById('qeditModal').classList.remove('open'); }
+function saveQuestions() {
+  document.querySelectorAll('.qedit-input').forEach(inp => {
+    questions[inp.dataset.cat][parseInt(inp.dataset.pi)][inp.dataset.field] = inp.value;
+  });
+  showToast('DATA SAVED');
+  closeQEdit();
+}
+
+function resetGame() {
+  if (!confirm('ERASE ALL DATA AND RESTART?')) return;
+  usedTiles.clear();
+  teams.forEach((_,i) => { teams[i].score=0; document.getElementById(`score_${i}`).textContent='0'; });
+  buildBoard();
+  setActiveTeam(0);
+  showToast('SYSTEM RESET');
+}
+
+// ── TEAM MANAGER ──
+let newTeamColorIdx = 0;
+
+function openTeamManager() {
+  newTeamColorIdx = teams.length % TEAM_COLORS.length;
+  document.getElementById('tmNewName').value = '';
+  document.getElementById('tmNewColorDot').style.background = TEAM_COLORS[newTeamColorIdx];
+
+  const list = document.getElementById('tmTeamList');
+  list.innerHTML = '';
+  teams.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;background:#000;border:2px solid #333;padding:10px';
+    row.id = `tmRow_${i}`;
+    row.innerHTML = `
+      <div class="color-dot-pick" id="tmDot_${i}" style="background:${t.color};border-color:#fff" onclick="cycleTmColor(${i})"></div>
+      <input class="manual-pts-input" id="tmName_${i}" value="${t.name}" />
+      <button class="remove-team-btn" onclick="removeTmTeam(${i})">X</button>
+    `;
+    list.appendChild(row);
+  });
+
+  document.getElementById('teamManagerModal').classList.add('open');
+}
+
+function closeTeamManager() { document.getElementById('teamManagerModal').classList.remove('open'); }
+
+function cycleTmColor(i) {
+  const dot = document.getElementById(`tmDot_${i}`);
+  const current = dot.style.background;
+  dot.style.background = TEAM_COLORS[Math.floor(Math.random() * TEAM_COLORS.length)];
+}
+
+function cycleNewTeamColor() {
+  newTeamColorIdx = (newTeamColorIdx + 1) % TEAM_COLORS.length;
+  document.getElementById('tmNewColorDot').style.background = TEAM_COLORS[newTeamColorIdx];
+}
+
+function removeTmTeam(i) {
+  if (teams.length <= 2) { showToast('MINIMUM 2 PLAYERS'); return; }
+  teams.splice(i, 1);
+  if (activeTeamIdx >= teams.length) activeTeamIdx = teams.length - 1;
+  openTeamManager();
+  buildTeamCards();
+  setActiveTeam(activeTeamIdx);
+}
+
+function addTeamMidGame() {
+  if (teams.length >= 8) { showToast('ROSTER FULL'); return; }
+  const name = document.getElementById('tmNewName').value.trim();
+  if (!name) return;
+  const color = document.getElementById('tmNewColorDot').style.background;
+  teams.push({ name, color, score: 0 });
+  buildTeamCards();
+  setActiveTeam(activeTeamIdx);
+  showToast('PLAYER ADDED');
+  openTeamManager();
+}
+
+function saveTeamManager() {
+  teams.forEach((t, i) => {
+    const nameInp = document.getElementById(`tmName_${i}`);
+    const dot = document.getElementById(`tmDot_${i}`);
+    if (nameInp) teams[i].name = nameInp.value.trim() || t.name;
+    if (dot) teams[i].color = dot.style.background;
+  });
+  buildTeamCards();
+  setActiveTeam(activeTeamIdx);
+  closeTeamManager();
+  showToast('ROSTER SAVED');
+}
+
+// ── CONFETTI & SOUNDS ──
+function launchConfetti() {
+  for (let i=0;i<40;i++) {
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed; z-index:999; pointer-events:none; left:${Math.random()*100}vw; top:-20px; background:${TEAM_COLORS[Math.floor(Math.random()*TEAM_COLORS.length)]}; width:10px; height:10px; animation:fall ${1+Math.random()}s linear forwards;`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 2000);
+  }
+}
+
+const styleSheet = document.createElement("style");
+styleSheet.innerText = `@keyframes fall { to { transform: translateY(100vh) rotate(360deg); } }`;
+document.head.appendChild(styleSheet);
+
+function playSound(type) {
+  try {
+    const ctx = getAudioCtx();
+    const g = ctx.createGain(); g.connect(ctx.destination);
+    const o = ctx.createOscillator(); o.connect(g);
+    if (type==='click') {
+      o.type='square'; o.frequency.setValueAtTime(400, ctx.currentTime);
+      g.gain.setValueAtTime(0.05, ctx.currentTime);
+      o.start(); o.stop(ctx.currentTime+0.05);
+    } else if (type==='correct') {
+      o.type='square';
+      o.frequency.setValueAtTime(400,ctx.currentTime);
+      o.frequency.setValueAtTime(600,ctx.currentTime+0.1);
+      g.gain.setValueAtTime(0.05,ctx.currentTime);
+      o.start(); o.stop(ctx.currentTime+0.3);
+    } else if (type==='wrong') {
+      o.type='sawtooth';
+      o.frequency.setValueAtTime(150,ctx.currentTime);
+      g.gain.setValueAtTime(0.05,ctx.currentTime);
+      o.start(); o.stop(ctx.currentTime+0.3);
+    }
+  } catch(e){}
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// ── END GAME MODIFIED ──
+function endGame() {
+  if (!confirm('INITIATE ENDGAME SEQUENCE?')) return;
+  stopChiptune();
+  buildEndScreen();
+  document.getElementById('endgameScreen').classList.add('open');
+  launchConfetti();
+  setTimeout(() => playVictoryFanfare(), 400);
+  // arcade screen flash effect
+  document.body.style.filter = "contrast(1.2) brightness(1.2)";
+  setTimeout(()=>document.body.style.filter="none", 2000);
+}
+
+function buildEndScreen() {
+  const sorted = [...teams].map((t,i) => ({...t, idx:i})).sort((a,b) => b.score - a.score);
+  const winner = sorted[0];
+
+  const wCard = document.getElementById('winnerCard');
+  wCard.style.setProperty('--winner-color', winner.color);
+  document.getElementById('winnerName').textContent = winner.name;
+  
+  // Use the animated score function
+  const scoreEl = document.getElementById('winnerScore');
+  animateScore(scoreEl, winner.score);
+
+  const lb = document.getElementById('leaderboard');
+  lb.innerHTML = '';
+  const rankLabels = ['1ST','2ND','3RD','4TH','5TH','6TH','7TH','8TH'];
+  const rankClasses = ['gold-rank','silver-rank','bronze-rank','','','','',''];
+
+  sorted.forEach((t, ri) => {
+    if (ri === 0) return;
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.style.setProperty('--lb-color', t.color);
+    row.innerHTML = `
+      <div class="lb-rank ${rankClasses[ri] || ''}">${rankLabels[ri]}</div>
+      <div class="lb-name" style="color:${t.color}">${t.name}</div>
+      <div class="lb-score">${t.score}</div>
+    `;
+    lb.appendChild(row);
+  });
+}
+
+function backToGame() { document.getElementById('endgameScreen').classList.remove('open'); stopChiptune(); music.volume=0.3; music.play().catch(()=>{}); }
+
+function playAgain() {
+  if (!confirm('INSERT COIN TO CONTINUE? (RESET SCORES)')) return;
+  document.getElementById('endgameScreen').classList.remove('open');
+  usedTiles.clear();
+  teams.forEach((_,i) => { teams[i].score = 0; });
+  buildTeamCards();
+  buildBoard();
+  setActiveTeam(0);
+}
+
+function celebrateAgain() { launchConfetti(); playVictoryFanfare(); }
+// ═══════════════════════════════════════════════
+// CHIPTUNE MUSIC ENGINE — slow Mario-style, no overlap
+// BPM 100 — gentle, syncs with typewriter
+// ═══════════════════════════════════════════════
+
+let chipPlaying = false;
+let chipLoopTimer = null;
+let chipMaster = null;
+
+// All durations in seconds at 100 BPM (1 beat = 0.6s)
+// [frequency_hz, duration_seconds]  0 = rest
+const CHIP_BPM  = 150;
+const CHIP_BEAT = 60 / CHIP_BPM; // 0.4s per beat
+
+// Melody: medium-pace Mario-style chiptune
+// Durations in seconds — 0.13s per beat feel
+const MELODY = [
+  // Phrase 1 — classic rising intro
+  [330,0.13],[392,0.13],[440,0.13],[523,0.26],[0,0.08],
+  [494,0.13],[440,0.13],[392,0.26],[0,0.08],
+  [330,0.13],[392,0.13],[440,0.13],[523,0.13],[659,0.26],[0,0.13],
+  [523,0.40],[0,0.18],
+  // Phrase 2 — mid energy
+  [523,0.13],[0,0.04],[523,0.13],[0,0.04],[523,0.13],[0,0.08],
+  [523,0.13],[440,0.13],[494,0.26],[0,0.13],
+  [523,0.13],[587,0.13],[659,0.13],[784,0.26],[0,0.08],
+  [698,0.13],[659,0.13],[587,0.13],[523,0.40],[0,0.18],
+  // Phrase 3 — higher run
+  [659,0.13],[0,0.04],[659,0.13],[0,0.04],[659,0.13],[0,0.08],
+  [659,0.13],[523,0.13],[659,0.26],[0,0.08],
+  [784,0.26],[0,0.08],
+  [659,0.13],[523,0.13],[440,0.13],[392,0.26],[0,0.13],
+  [330,0.40],[0,0.22],
+  // Phrase 4 — resolve
+  [392,0.13],[440,0.13],[523,0.13],[659,0.13],[784,0.26],[0,0.08],
+  [698,0.13],[659,0.13],[587,0.13],[523,0.13],[494,0.26],[0,0.08],
+  [523,0.50],[0,0.30],
+];
+
+// Bass: medium steady pulse
+const BASS = [
+  [131,0.18],[0,0.18],[131,0.18],[0,0.18],
+  [165,0.18],[0,0.18],[165,0.18],[0,0.18],
+  [196,0.18],[0,0.18],[196,0.18],[0,0.18],
+  [175,0.18],[0,0.18],[175,0.18],[0,0.18],
+  [131,0.18],[0,0.18],[131,0.18],[0,0.18],
+  [165,0.18],[0,0.18],[165,0.18],[0,0.18],
+  [220,0.18],[0,0.18],[196,0.18],[0,0.18],
+  [175,0.18],[0,0.18],[131,0.36],[0,0.36],
+];
+
+// Schedule a sequence of notes at an absolute start time
+// Returns the end time so we know exactly when to loop
+function scheduleNotes(ctx, dest, notes, oscType, vol, startTime) {
+  let t = startTime;
+  notes.forEach(function(note) {
+    const freq = note[0], dur = note[1];
+    if (freq > 0 && chipPlaying) {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.connect(env);
+      env.connect(dest);
+      osc.type = oscType;
+      osc.frequency.setValueAtTime(freq, t);
+      // envelope: fast attack, hold, quick release
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(vol, t + 0.015);
+      env.gain.setValueAtTime(vol, t + dur * 0.75);
+      env.gain.linearRampToValueAtTime(0, t + dur * 0.92);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+    t += dur;
+  });
+  return t;
+}
+
+function totalDur(notes) {
+  return notes.reduce(function(s, n) { return s + n[1]; }, 0);
+}
+
+function playChiptune() {
+  if (chipPlaying) return;
+  chipPlaying = true;
+
+  try {
+    const ctx = getAudioCtx();
+
+    // master volume node — we keep a reference to fade it out on stop
+    chipMaster = ctx.createGain();
+    chipMaster.gain.setValueAtTime(0, ctx.currentTime);
+    chipMaster.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.4); // fade in
+    chipMaster.connect(ctx.destination);
+
+    const melodyDur = totalDur(MELODY);
+
+    // Use AudioContext clock as the source of truth — no setTimeout drift
+    // We schedule one full loop ahead and set a timer to schedule the next
+    // just before the current one ends
+    let nextLoopStart = ctx.currentTime + 0.05;
+
+    function scheduleOneLoop() {
+      if (!chipPlaying) return;
+      scheduleNotes(ctx, chipMaster, MELODY, 'square',   0.55, nextLoopStart);
+      scheduleNotes(ctx, chipMaster, BASS,   'triangle', 0.30, nextLoopStart);
+      // set timer to fire 0.3s before this loop ends to schedule next seamlessly
+      const loopMs = melodyDur * 1000;
+      chipLoopTimer = setTimeout(function() {
+        nextLoopStart += melodyDur;
+        scheduleOneLoop();
+      }, loopMs - 300);
+    }
+
+    scheduleOneLoop();
+
+  } catch(e) { console.warn('Chiptune error:', e); }
+}
+
+function stopChiptune() {
+  chipPlaying = false;
+  clearTimeout(chipLoopTimer);
+  chipLoopTimer = null;
+  try {
+    if (chipMaster && _sharedCtx) {
+      const now = _sharedCtx.currentTime;
+      chipMaster.gain.cancelScheduledValues(now);
+      chipMaster.gain.setValueAtTime(chipMaster.gain.value, now);
+      chipMaster.gain.linearRampToValueAtTime(0, now + 0.6);
+    }
+  } catch(e) {}
+  chipMaster = null;
+}
+
+// ═══════════════════════════════════════════════
+// VICTORY FANFARE — end screen celebration sound
+// ═══════════════════════════════════════════════
+
+function playVictoryFanfare() {
+  try {
+    const ctx = getChipCtx();
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.22, ctx.currentTime);
+    master.connect(ctx.destination);
+
+    // Classic victory fanfare notes
+    const fanfare = [
+      // short rising sting
+      [523,0.1],[659,0.1],[784,0.1],[1047,0.2],[0,0.05],
+      [784,0.1],[1047,0.4],
+      [0,0.15],
+      // triumphant chord arpeggio
+      [523,0.12],[659,0.12],[784,0.12],[1047,0.12],[1319,0.12],
+      [0,0.1],
+      // final held chord
+      [523,0.08],[659,0.08],[784,0.08],
+      [523,0.6],[659,0.6],[784,0.6],[1047,0.6],
+    ];
+
+    // melody voice
+    let t = ctx.currentTime + 0.1;
+    fanfare.forEach(([freq, dur]) => {
+      const dur_s = dur * BEAT * 0.6;
+      if (freq > 0) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g); g.connect(master);
+        o.type = 'square';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.6, t + 0.01);
+        g.gain.setValueAtTime(0.6, t + dur_s * 0.7);
+        g.gain.linearRampToValueAtTime(0, t + dur_s);
+        o.start(t); o.stop(t + dur_s + 0.05);
+      }
+      t += dur * BEAT * 0.6;
+    });
+
+    // bass drum hits under fanfare
+    [0, 0.3, 0.6, 0.9].forEach(delay => {
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+      }
+      const src = ctx.createBufferSource();
+      const gd = ctx.createGain();
+      src.buffer = buf;
+      src.connect(gd); gd.connect(master);
+      gd.gain.setValueAtTime(0.4, ctx.currentTime + 0.1 + delay);
+      src.start(ctx.currentTime + 0.1 + delay);
+    });
+
+    // loop the fanfare 2 more times with delay
+    setTimeout(() => { if (chipPlaying) return; playVictoryFanfare(); }, 2200);
+
+  } catch(e) { console.log('Fanfare error:', e); }
+}
+
+// ── WIRE UP CHIPTUNE TO INTRO → STOPS WHEN GAME STARTS ──
+// Start music when intro becomes clickable (after typewriter finishes)
+const _origRunIntro = runIntroSequence;
+
+</script>
+</body>
+</html>
